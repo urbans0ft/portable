@@ -167,10 +167,23 @@ AfterEach {
         & (Join-Path $root 'portable.ps1') -AppName Example -InstallRoot $destination
 
         $global:portableTestDownloads | Should -Be 1
-        $state = Get-Content (Join-Path $root '.portable-state.json') -Raw | ConvertFrom-Json
+        $state = Get-Content (Join-Path $destination '.portable-state.json') -Raw | ConvertFrom-Json
         $state.Example[0].folderName | Should -Be 'package-1'
         Test-Path (Join-Path $destination 'package-1.zip') | Should -BeTrue
         (Get-Item (Join-Path $destination 'Example')).Target | Should -Be (Join-Path $destination 'package-1')
+    }
+
+    It 'finds the state of an install root when the script is run from another folder' {
+        $destination = Join-Path $root 'other'
+        & (Join-Path $root 'portable.ps1') -AppName Example -InstallRoot $destination
+        Remove-Item (Join-Path $destination 'package-1.zip')
+
+        $clone = Join-Path $root 'clone'
+        New-Item -ItemType Directory -Path $clone | Out-Null
+        Copy-Item (Join-Path $root 'portable.ps1'), (Join-Path $root 'portable.json'), (Join-Path $root 'portable.schema.json') $clone
+        & (Join-Path $clone 'portable.ps1') -AppName Example -InstallRoot $destination
+
+        $global:portableTestDownloads | Should -Be 1
     }
 
     It 'downloads and extracts into each destination and reuses them on later runs' {

@@ -94,20 +94,20 @@ function Get-ZipRootFile {
 Test-Json -LiteralPath (Join-Path $PSScriptRoot 'portable.json') -SchemaFile (Join-Path $PSScriptRoot 'portable.schema.json') | Out-Null
 $portable = Get-Content (Join-Path $PSScriptRoot 'portable.json') -Raw | ConvertFrom-Json
 
-# The state remembers every installed package version per app:
-# { "<app name>": [{ "archiveName": "...", "folderName": "..." }] }
-$statePath = Join-Path $PSScriptRoot '.portable-state.json'
-$state = if (Test-Path -LiteralPath $statePath -PathType Leaf) {
-    Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json -AsHashtable
-} else {
-    @{}
-}
-
-# Archives, extracted folders and junctions are all placed in this directory.
+# Archives, extracted folders, junctions and the state are all placed in this directory.
 $destinationBase = if ($PSBoundParameters.ContainsKey('InstallRoot')) {
     Get-AbsolutePath $InstallRoot
 } else {
     $PSScriptRoot
+}
+
+# The state remembers every package version installed in this directory per app:
+# { "<app name>": [{ "archiveName": "...", "folderName": "..." }] }
+$statePath = Join-Path $destinationBase '.portable-state.json'
+$state = if (Test-Path -LiteralPath $statePath -PathType Leaf) {
+    Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json -AsHashtable
+} else {
+    @{}
 }
 
 # iterate over all apps or the ones provided by `$AppName`
