@@ -98,7 +98,7 @@ $destinationBase = if ($PSBoundParameters.ContainsKey('Destination')) {
 }
 
 # iterate over all apps or the one provided by `$Name`
-foreach ($app in ($portable | ?{-not $PSBoundParameters.ContainsKey('Name') -or $_.name -eq $Name})) {
+foreach ($app in ($portable | ?{-not $PSBoundParameters.ContainsKey('Name') -or $_.name -in $Name})) {
 
     $name        = $app.name
     $url         = $app.url
