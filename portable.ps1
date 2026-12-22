@@ -91,6 +91,15 @@ function Get-ZipRootFile {
 Test-Json -LiteralPath (Join-Path $PSScriptRoot 'portable.json') -SchemaFile (Join-Path $PSScriptRoot 'portable.schema.json') | Out-Null
 $portable = Get-Content (Join-Path $PSScriptRoot 'portable.json') -Raw | ConvertFrom-Json
 
+# The state remembers every installed package version per app:
+# { "<app name>": [{ "archiveName": "...", "folderName": "..." }] }
+$statePath = Join-Path $PSScriptRoot '.portable-state.json'
+$state = if (Test-Path -LiteralPath $statePath -PathType Leaf) {
+    Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json -AsHashtable
+} else {
+    @{}
+}
+
 # Archives, extracted folders and junctions are all placed in this directory.
 $destinationBase = if ($PSBoundParameters.ContainsKey('InstallRoot')) {
     Get-AbsolutePath $InstallRoot
@@ -138,10 +147,15 @@ foreach ($app in ($portable | ?{-not $PSBoundParameters.ContainsKey('AppName') -
         $uri     = $uri.AbsoluteUri
     }
     {$_ -in 'github', 'gitlab', 'sqlite'} {
+        # Look up whether this exact package version has been installed before.
+        $assetName = $outFile
+        $records = @(if ($state.Contains($name)) { $state[$name] })
+        $record = $records | Where-Object { $_.archiveName -eq $assetName }
+
         if (-not (Test-Path -LiteralPath $destinationBase -PathType Container)) {
             New-Item -ItemType Directory -Path $destinationBase -Force | Out-Null
         }
-        $outFile = Join-Path $destinationBase $outFile
+        $outFile = Join-Path $destinationBase $assetName
 
         # Download if not present or forced to
         if ($Force -or (-not (Test-Path -LiteralPath $outFile -PathType Leaf))) {
@@ -159,11 +173,14 @@ foreach ($app in ($portable | ?{-not $PSBoundParameters.ContainsKey('AppName') -
             Write-Host "Download finished!" -ForegroundColor green
         }
         
-        # `expandHere` handling: Either take the name without extension or—in case
-        # of `expandHere`—get the folder name from the zip file.
+        # Determine the extracted folder: Prefer the recorded one. Otherwise take the
+        # archive name without extension or—in case of `expandHere`, where the zip
+        # brings its own root folder—get the folder name from the zip file.
         $nameWoExt = [System.IO.Path]::GetFileNameWithoutExtension($outFile)
         $expandDir = if ($expandHere) { $destinationBase } else { Join-Path $destinationBase $nameWoExt }
-        $resultDir = if ($expandHere) {
+        $resultDir = if ($record) {
+            Join-Path $destinationBase $record.folderName
+        } elseif ($expandHere) {
             Join-Path $destinationBase (Get-ZipRootFile $outFile)
         } else {
             Join-Path $destinationBase $nameWoExt
@@ -183,12 +200,22 @@ foreach ($app in ($portable | ?{-not $PSBoundParameters.ContainsKey('AppName') -
         }
 
         # Don't check existing junction; always force (re-)creation
-        New-Item -ItemType Junction `
+        $junction = New-Item -ItemType Junction `
           -Path $destinationPath `
           -Target (Get-AbsolutePath $resultDir) `
-          -Force |
-        Out-Null
-        Write-Host "Created junction $destinationPath -> $resultDir" -ForegroundColor green
+          -Force
+        # Nothing is returned with `-WhatIf`, so the state remains untouched then.
+        if ($junction) {
+            Write-Host "Created junction $destinationPath -> $resultDir" -ForegroundColor green
+            # Everything succeeded: remember this version if it's a new one.
+            if (-not $record) {
+                $state[$name] = $records + @{
+                    archiveName = $assetName
+                    folderName  = Split-Path -Leaf $resultDir
+                }
+                $state | ConvertTo-Json -Depth 3 | Set-Content -LiteralPath $statePath
+            }
+        }
     }
     default {
         Write-Error "Provider '$_' is unknown!"
