@@ -91,6 +91,7 @@ function Get-ZipRootFile {
 Test-Json -LiteralPath (Join-Path $PSScriptRoot 'portable.json') -SchemaFile (Join-Path $PSScriptRoot 'portable.schema.json') | Out-Null
 $portable = Get-Content (Join-Path $PSScriptRoot 'portable.json') -Raw | ConvertFrom-Json
 
+# Archives, extracted folders and junctions are all placed in this directory.
 $destinationBase = if ($PSBoundParameters.ContainsKey('InstallRoot')) {
     Get-AbsolutePath $InstallRoot
 } else {
@@ -137,7 +138,10 @@ foreach ($app in ($portable | ?{-not $PSBoundParameters.ContainsKey('AppName') -
         $uri     = $uri.AbsoluteUri
     }
     {$_ -in 'github', 'gitlab', 'sqlite'} {
-        $outFile = Join-Path $PSScriptRoot $outFile
+        if (-not (Test-Path -LiteralPath $destinationBase -PathType Container)) {
+            New-Item -ItemType Directory -Path $destinationBase -Force | Out-Null
+        }
+        $outFile = Join-Path $destinationBase $outFile
 
         # Download if not present or forced to
         if ($Force -or (-not (Test-Path -LiteralPath $outFile -PathType Leaf))) {
@@ -158,11 +162,11 @@ foreach ($app in ($portable | ?{-not $PSBoundParameters.ContainsKey('AppName') -
         # `expandHere` handling: Either take the name without extension or—in case
         # of `expandHere`—get the folder name from the zip file.
         $nameWoExt = [System.IO.Path]::GetFileNameWithoutExtension($outFile)
-        $expandDir = if ($expandHere) { $PSScriptRoot } else { Join-Path $PSScriptRoot $nameWoExt }
+        $expandDir = if ($expandHere) { $destinationBase } else { Join-Path $destinationBase $nameWoExt }
         $resultDir = if ($expandHere) {
-            Join-Path $PSScriptRoot (Get-ZipRootFile $outFile)
+            Join-Path $destinationBase (Get-ZipRootFile $outFile)
         } else {
-            Join-Path $PSScriptRoot $nameWoExt
+            Join-Path $destinationBase $nameWoExt
         }
         
         # Unzip if not present or forced to
