@@ -145,14 +145,14 @@ foreach ($app in ($portable | ?{-not $PSBoundParameters.ContainsKey('AppName') -
     "sqlite" {
         # There is no release API, but the download page embeds a CSV list whose
         # header and rows all start with 'PRODUCT,'.
-        $asset = (Invoke-WebRequest $url).Content -split '\r?\n' |
+        $assets = (Invoke-WebRequest $url).Content -split '\r?\n' |
             Where-Object { $_ -clike 'PRODUCT,*' } |
             ConvertFrom-Csv |
-            Where-Object { $_.'RELATIVE-URL' -match 'sqlite-tools-win-x64-\d+\.zip$' }
+            Select-Object 'RELATIVE-URL', @{ Name = 'name'; Expression = { Split-Path -Leaf $_.'RELATIVE-URL' } }
 
-        $uri     = [uri]::new([uri]$url, $asset.'RELATIVE-URL')
-        $outFile = $uri.Segments[-1]
-        $uri     = $uri.AbsoluteUri
+        $asset   = Select-Asset -Assets @($assets | Where-Object { $_.name -match $match })
+        $uri     = [uri]::new([uri]$url, $asset.'RELATIVE-URL').AbsoluteUri
+        $outFile = $asset.name
     }
     {$_ -in 'github', 'gitlab', 'sqlite'} {
         # Look up whether this exact package version has been installed before.

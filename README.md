@@ -97,8 +97,8 @@ Add an entry to [portable.json](portable.json):
 | `destination` | Name of the junction in the install root                                       |
 
 Only ZIP archives are supported so far, see
-[#1](https://github.com/urbans0ft/portable/issues/1). The `sqlite` provider is specific
-to the SQLite command-line tools and ignores `match`.
+[#1](https://github.com/urbans0ft/portable/issues/1). The `sqlite` provider only works
+with the [SQLite download page](https://www.sqlite.org/download.html).
 
 The file is validated against [portable.schema.json](portable.schema.json) on every run.
 

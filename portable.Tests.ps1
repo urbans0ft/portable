@@ -79,6 +79,41 @@ AfterEach {
         Test-Path (Join-Path $root 'Third') | Should -BeFalse
     }
 
+    It 'selects the SQLite archive by the configured pattern' {
+        $configuration = @(
+            @{
+                name = 'SQLite'
+                provider = 'sqlite'
+                url = 'https://example.com/download.html'
+                match = '^sqlite-dll-win-x64-\d+\.zip$'
+                destination = 'sqlite'
+            }
+        )
+        ConvertTo-Json -InputObject $configuration | Set-Content (Join-Path $root 'portable.json')
+        Mock Invoke-WebRequest -ParameterFilter { -not $OutFile } {
+            [pscustomobject]@{
+                Content = @(
+                    '<!-- Download product data for scripts to read'
+                    'PRODUCT,VERSION,RELATIVE-URL,SIZE-IN-BYTES,SHA3-HASH'
+                    'PRODUCT,3.55.0,2026/sqlite-dll-win-x64-3550000.zip,1,abc'
+                    'PRODUCT,3.55.0,2026/sqlite-tools-win-x64-3550000.zip,1,def'
+                    '-->'
+                ) -join "`n"
+            }
+        }
+
+        & (Join-Path $root 'portable.ps1') -AppName SQLite
+
+        Should -Invoke Invoke-WebRequest -Times 1 -Exactly -ParameterFilter {
+            $Uri -eq 'https://example.com/2026/sqlite-dll-win-x64-3550000.zip'
+        }
+        (Get-Item (Join-Path $root 'sqlite')).Target | Should -Be (Join-Path $root 'sqlite-dll-win-x64-3550000')
+
+        $configuration[0].match = 'no-such-file'
+        ConvertTo-Json -InputObject $configuration | Set-Content (Join-Path $root 'portable.json')
+        { & (Join-Path $root 'portable.ps1') -AppName SQLite } | Should -Throw '*No matching assets found*'
+    }
+
     It 'reuses installed versions and stores each package separately' {
         & (Join-Path $root 'portable.ps1') -AppName Example
         $initialState = Get-Content (Join-Path $root '.portable-state.json') -Raw | ConvertFrom-Json
