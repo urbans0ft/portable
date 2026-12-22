@@ -142,7 +142,16 @@ foreach ($app in ($portable | ?{-not $PSBoundParameters.ContainsKey('AppName') -
         # Download if not present or forced to
         if ($Force -or (-not (Test-Path -LiteralPath $outFile -PathType Leaf))) {
             Write-Host "Downloading asset for '$name'..."
-            Invoke-WebRequest -Uri $uri -OutFile $outFile
+            try {
+                Invoke-WebRequest -Uri $uri -OutFile $outFile
+            }
+            catch {
+                # Purge the partial file, or the next run would take it as cached.
+                if (Test-Path -LiteralPath $outFile -PathType Leaf) {
+                    Remove-Item -LiteralPath $outFile -Force
+                }
+                throw
+            }
             Write-Host "Download finished!" -ForegroundColor green
         }
         
