@@ -1,3 +1,4 @@
+#Requires -Version 7.6
 [CmdletBinding(SupportsShouldProcess)]
 [OutputType([void])]
 param(
