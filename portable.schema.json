@@ -1,0 +1,49 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "Portable Applications",
+    "description": "Configuration for downloading and updating portable applications.",
+    "type": "array",
+    "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+            "name",
+            "provider",
+            "url",
+            "match",
+            "destination"
+        ],
+        "properties": {
+            "name": {
+                "description": "Name used to identify and select the application.",
+                "type": "string",
+                "minLength": 1
+            },
+            "provider": {
+                "description": "Provider used to retrieve the latest release and its downloadable assets.",
+                "enum": ["github", "gitlab", "sqlite"]
+            },
+            "url": {
+                "description": "Endpoint used to retrieve the latest release information.",
+                "type": "string",
+                "format": "uri"
+            },
+            "match": {
+                "description": "Regular expression used to select the desired release asset.",
+                "type": "string",
+                "format": "regex",
+                "minLength": 1
+            },
+            "expandHere": {
+                "description": "Extract the archive directly into the destination directory.",
+                "type": "boolean",
+                "default": false
+            },
+            "destination": {
+                "description": "Target directory for the junction to be created.",
+                "type": "string",
+                "minLength": 1
+            }
+        }
+    }
+}

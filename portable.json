@@ -1,0 +1,46 @@
+[
+    {
+        "name": "ffmpeg",
+        "provider": "github",
+        "url": "https://api.github.com/repos/FFmpeg-Builds/FFmpeg-Builds/releases/latest",
+        "match": "^.*win64-gpl-\\d\\.\\d\\.zip$",
+        "expandHere": true,
+        "destination": "ffmpeg"
+    },
+    {
+        "name": "KeePassXC",
+        "provider": "github",
+        "url": "https://api.github.com/repos/keepassxreboot/keepassxc/releases/latest",
+        "match": "^.*x64\\.zip$",
+        "expandHere": true,
+        "destination": "KeePassXC"
+    },    
+    {
+        "name": "OBS-Studio",
+        "provider": "github",
+        "url": "https://api.github.com/repos/obsproject/obs-studio/releases/latest",
+        "match": "^.*windows-x64\\.zip$",
+        "destination": "OBS-Studio"
+    },
+    {
+        "name": "ScreenToGif",
+        "provider": "github",
+        "url": "https://api.github.com/repos/NickeManarin/ScreenToGif/releases/latest",
+        "match": "^.*Light.*x64\\.zip$",
+        "destination": "ScreenToGif"
+    },
+    {
+        "name": "glab",
+        "provider": "gitlab",
+        "url": "https://gitlab.com/api/v4/projects/gitlab-org%2Fcli/releases/permalink/latest",
+        "match": "windows_amd64\\.zip",
+        "destination": "glab"
+    },
+    {
+        "name": "SQLite",
+        "provider": "sqlite",
+        "url": "https://www.sqlite.org/download.html",
+        "match": "sqlite-tools-win-x64-\\d+\\.zip$",
+        "destination": "sqlite"
+    }
+]
