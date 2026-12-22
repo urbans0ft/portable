@@ -12,8 +12,8 @@ param(
             ConvertFrom-Json).name |
             Where-Object { $_ -like "$wordToComplete*" }
     })]
-    [string[]]$Name,
-    [String]$Destination,
+    [string[]]$AppName,
+    [String]$InstallRoot,
     [switch]$Force
 )
 
@@ -91,14 +91,14 @@ function Get-ZipRootFile {
 Test-Json -LiteralPath (Join-Path $PSScriptRoot 'portable.json') -SchemaFile (Join-Path $PSScriptRoot 'portable.schema.json') | Out-Null
 $portable = Get-Content (Join-Path $PSScriptRoot 'portable.json') -Raw | ConvertFrom-Json
 
-$destinationBase = if ($PSBoundParameters.ContainsKey('Destination')) {
-    Get-AbsolutePath $Destination
+$destinationBase = if ($PSBoundParameters.ContainsKey('InstallRoot')) {
+    Get-AbsolutePath $InstallRoot
 } else {
     $PSScriptRoot
 }
 
-# iterate over all apps or the one provided by `$Name`
-foreach ($app in ($portable | ?{-not $PSBoundParameters.ContainsKey('Name') -or $_.name -in $Name})) {
+# iterate over all apps or the ones provided by `$AppName`
+foreach ($app in ($portable | ?{-not $PSBoundParameters.ContainsKey('AppName') -or $_.name -in $AppName})) {
 
     $name        = $app.name
     $url         = $app.url
