@@ -96,8 +96,9 @@ Add an entry to [portable.json](portable.json):
 | `expandHere`  | Optional: `true` if the archive contains a single root folder, default `false` |
 | `destination` | Name of the junction in the install root                                       |
 
-Only ZIP archives are supported. The `sqlite` provider is specific to the SQLite
-command-line tools and ignores `match`.
+Only ZIP archives are supported so far, see
+[#1](https://github.com/urbans0ft/portable/issues/1). The `sqlite` provider is specific
+to the SQLite command-line tools and ignores `match`.
 
 The file is validated against [portable.schema.json](portable.schema.json) on every run.
 
