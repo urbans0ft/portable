@@ -164,8 +164,12 @@ foreach ($app in ($portable | ?{-not $PSBoundParameters.ContainsKey('AppName') -
         }
         $outFile = Join-Path $destinationBase $assetName
 
-        # Download if not present or forced to
-        if ($Force -or (-not (Test-Path -LiteralPath $outFile -PathType Leaf))) {
+        # The archive is only needed if the recorded folder isn't present anymore.
+        $isExtracted = $record -and
+            (Test-Path -LiteralPath (Join-Path $destinationBase $record.folderName) -PathType Container)
+
+        # Download if needed and not present or forced to
+        if ($Force -or -not ($isExtracted -or (Test-Path -LiteralPath $outFile -PathType Leaf))) {
             Write-Host "Downloading asset for '$name'..."
             try {
                 Invoke-WebRequest -Uri $uri -OutFile $outFile

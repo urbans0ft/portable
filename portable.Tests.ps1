@@ -98,11 +98,23 @@ AfterEach {
         (Get-Item (Join-Path $root 'Example')).Target | Should -Be (Join-Path $root 'package-1')
     }
 
-    It 'downloads or extracts again only when the corresponding file is missing, unless forced' {
+    It 'does not download a deleted archive again while its extracted folder is present' {
         & (Join-Path $root 'portable.ps1') -AppName Example
         Remove-Item (Join-Path $root 'package-1.zip')
         & (Join-Path $root 'portable.ps1') -AppName Example
+
+        $global:portableTestDownloads | Should -Be 1
+        Test-Path (Join-Path $root 'package-1.zip') | Should -BeFalse
+        (Get-Item (Join-Path $root 'Example')).Target | Should -Be (Join-Path $root 'package-1')
+    }
+
+    It 'restores a missing extracted folder and downloads only if the archive is missing too, unless forced' {
+        & (Join-Path $root 'portable.ps1') -AppName Example
+        Remove-Item (Join-Path $root 'package-1.zip')
+        Remove-Item (Join-Path $root 'package-1') -Recurse
+        & (Join-Path $root 'portable.ps1') -AppName Example
         $global:portableTestDownloads | Should -Be 2
+        Test-Path (Join-Path $root 'package-1\app.txt') | Should -BeTrue
 
         Remove-Item (Join-Path $root 'package-1') -Recurse
         & (Join-Path $root 'portable.ps1') -AppName Example
