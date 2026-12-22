@@ -27,6 +27,7 @@ function Get-AbsolutePath {
         [Parameter(Mandatory)]
         [string]$Path
     )
+    # Unlike `Resolve-Path` this also works for paths that don't exist yet.
     $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Path)
 }
 
@@ -45,6 +46,7 @@ function Select-Asset {
         0 { throw 'No matching assets found.' }
         1 { return $Assets[0] }
         default {
+            # Ambiguous match: let the user pick; `&` makes the number the hotkey.
             $choices = @(for ($i = 0; $i -lt $Assets.Count; $i++) {
                 [System.Management.Automation.Host.ChoiceDescription]::new(
                     "&$($i + 1) $($Assets[$i].name)"
@@ -76,6 +78,7 @@ function Get-ZipRootFile {
     $zip = [System.IO.Compression.ZipFile]::OpenRead((Get-AbsolutePath $Path))
 
     try {
+        # The first path segment of every entry is its top level file or folder.
         $zip.Entries |
             ForEach-Object { ($_.FullName -split '[/\\]')[0] } |
             Select-Object -Unique
@@ -116,6 +119,8 @@ foreach ($app in ($portable | ?{-not $PSBoundParameters.ContainsKey('AppName') -
     $destination = $app.destination
     $expandHere  = ($null -ne $app.expandHere) -and $app.expandHere
     
+    # `switch` runs every matching block in order: First the provider specific
+    # ones determine `$uri` and `$outFile`, then the shared one does the install.
     switch ($app.provider) {
     {$_ -in 'github', 'gitlab'} {
         $release = Invoke-RestMethod -Uri $url
@@ -137,6 +142,8 @@ foreach ($app in ($portable | ?{-not $PSBoundParameters.ContainsKey('AppName') -
         $outFile = $asset.name
     }
     "sqlite" {
+        # There is no release API, but the download page embeds a CSV list whose
+        # header and rows all start with 'PRODUCT,'.
         $asset = (Invoke-WebRequest $url).Content -split '\r?\n' |
             Where-Object { $_ -clike 'PRODUCT,*' } |
             ConvertFrom-Csv |
@@ -193,6 +200,7 @@ foreach ($app in ($portable | ?{-not $PSBoundParameters.ContainsKey('AppName') -
             Write-Host "Expanding finished!" -ForegroundColor green
         }
 
+        # The app's `destination` may be nested, so ensure its parent exists.
         $destinationPath = Join-Path $destinationBase $destination
         $destinationParent = Split-Path -Parent $destinationPath
         if (-not (Test-Path -LiteralPath $destinationParent -PathType Container)) {
