@@ -1,11 +1,26 @@
 [
     {
+        "name": "CMake",
+        "provider": "github",
+        "url": "https://api.github.com/repos/Kitware/CMake/releases/latest",
+        "match": "^cmake-.*-windows-x86_64\\.zip$",
+        "expandHere": true,
+        "destination": "CMake"
+    },
+    {
         "name": "ffmpeg",
         "provider": "github",
         "url": "https://api.github.com/repos/FFmpeg-Builds/FFmpeg-Builds/releases/latest",
         "match": "^.*win64-gpl-\\d\\.\\d\\.zip$",
         "expandHere": true,
         "destination": "ffmpeg"
+    },
+    {
+        "name": "git",
+        "provider": "github",
+        "url": "https://api.github.com/repos/git-for-windows/git/releases/latest",
+        "match": "^MinGit-[\\d.]+-64-bit\\.zip$",
+        "destination": "git"
     },
     {
         "name": "KeePassXC",
