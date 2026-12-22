@@ -29,7 +29,7 @@
         "match": "^.*x64\\.zip$",
         "expandHere": true,
         "destination": "KeePassXC"
-    },    
+    },
     {
         "name": "OBS-Studio",
         "provider": "github",
@@ -43,6 +43,14 @@
         "url": "https://api.github.com/repos/NickeManarin/ScreenToGif/releases/latest",
         "match": "^.*Light.*x64\\.zip$",
         "destination": "ScreenToGif"
+    },
+    {
+        "name": "qpdf",
+        "provider": "github",
+        "url": "https://api.github.com/repos/qpdf/qpdf/releases/latest",
+        "match": "^qpdf-[\\d.]+-mingw64\\.zip$",
+        "expandHere": true,
+        "destination": "qpdf"
     },
     {
         "name": "glab",
