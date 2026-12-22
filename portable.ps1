@@ -199,7 +199,7 @@ foreach ($app in ($portable | ?{-not $PSBoundParameters.ContainsKey('AppName') -
         }
         
         # Unzip if not present or forced to
-        # TODO(#1): Support self-extracting archives, e.g. PortableGit.
+        # TODO(#1): Support `.7z` and self-extracting archives, e.g. MinGW and PortableGit.
         if ($Force -or (-not (Test-Path -LiteralPath $resultDir -PathType Container))) {
             Write-Host "Expanding archive for '$name'..."
             Expand-Archive -LiteralPath $outFile -DestinationPath $expandDir -Force:$Force
