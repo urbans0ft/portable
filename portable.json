@@ -16,6 +16,13 @@
         "destination": "ffmpeg"
     },
     {
+        "name": "copilot-cli",
+        "provider": "github",
+        "url": "https://api.github.com/repos/github/copilot-cli/releases/latest",
+        "match": "^copilot-win32-x64\\.zip$",
+        "destination": "copilot-cli"
+    },
+    {
         "name": "git",
         "provider": "github",
         "url": "https://api.github.com/repos/git-for-windows/git/releases/latest",

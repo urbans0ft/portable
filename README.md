@@ -60,13 +60,18 @@ D:\Apps
 └── ffmpeg-<version>.zip      downloaded archive
 ```
 
+Some apps, e.g. `copilot-cli`, use the same archive name for every release. The first
+installed version keeps that name, later ones get the release tag appended:
+`copilot-win32-x64`, `copilot-win32-x64-v1.0.130`.
+
 Older versions are kept. To free up space you can delete:
 
 - **Archives:** They aren't downloaded again as long as the extracted folder exists.
 - **Extracted folders of older versions:** Keep the one the junction points to.
 
 Keep `.portable-state.json`. Without it, deleted archives of installed versions are
-downloaded once more.
+downloaded once more, and outdated versions of apps like `copilot-cli` are taken for
+the latest one.
 
 > [!NOTE]
 > Every version has its own folder. Settings which an app stores in its program

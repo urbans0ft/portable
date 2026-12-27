@@ -133,6 +133,63 @@ AfterEach {
         (Get-Item (Join-Path $root 'Example')).Target | Should -Be (Join-Path $root 'package-1')
     }
 
+    Context 'when every release uses the same archive name' {
+        BeforeEach {
+            $configPath = Join-Path $root 'portable.json'
+            $configuration = @(Get-Content $configPath -Raw | ConvertFrom-Json)
+            $configuration[0].expandHere = $false
+            ConvertTo-Json -InputObject $configuration | Set-Content $configPath
+
+            Mock Invoke-RestMethod {
+                [pscustomobject]@{
+                    tag_name = "v$global:portableTestVersion"
+                    assets = @(
+                        [pscustomobject]@{
+                            name = 'package.zip'
+                            browser_download_url = 'https://example.com/package.zip'
+                        }
+                    )
+                }
+            }
+        }
+
+        It 'installs a new version next to the old one and reuses both' {
+            & (Join-Path $root 'portable.ps1') -AppName Example
+            $global:portableTestVersion = '2'
+            & (Join-Path $root 'portable.ps1') -AppName Example
+            & (Join-Path $root 'portable.ps1') -AppName Example
+
+            $global:portableTestDownloads | Should -Be 2
+            (Get-Item (Join-Path $root 'Example')).Target | Should -Be (Join-Path $root 'package-v2')
+            Test-Path (Join-Path $root 'package-v2.zip') | Should -BeTrue
+            Get-Content (Join-Path $root 'package-v2\package-2\app.txt') | Should -Be 'version 2'
+            Get-Content (Join-Path $root 'package\package-1\app.txt') | Should -Be 'version 1'
+
+            $global:portableTestVersion = '1'
+            & (Join-Path $root 'portable.ps1') -AppName Example
+
+            $global:portableTestDownloads | Should -Be 2
+            (Get-Item (Join-Path $root 'Example')).Target | Should -Be (Join-Path $root 'package')
+            $state = Get-Content (Join-Path $root '.portable-state.json') -Raw | ConvertFrom-Json
+            $state.Example.version | Should -Be @('v1', 'v2')
+            $state.Example.archiveName | Should -Be @('package.zip', 'package.zip')
+            $state.Example.folderName | Should -Be @('package', 'package-v2')
+        }
+
+        It 'adds the version to an existing record without downloading again' {
+            & (Join-Path $root 'portable.ps1') -AppName Example
+            $statePath = Join-Path $root '.portable-state.json'
+            '{ "Example": [{ "archiveName": "package.zip", "folderName": "package" }] }' | Set-Content $statePath
+
+            & (Join-Path $root 'portable.ps1') -AppName Example
+
+            $global:portableTestDownloads | Should -Be 1
+            $state = Get-Content $statePath -Raw | ConvertFrom-Json
+            @($state.Example).Count | Should -Be 1
+            $state.Example[0].version | Should -Be 'v1'
+        }
+    }
+
     It 'does not download a deleted archive again while its extracted folder is present' {
         & (Join-Path $root 'portable.ps1') -AppName Example
         Remove-Item (Join-Path $root 'package-1.zip')

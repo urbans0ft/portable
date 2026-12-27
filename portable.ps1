@@ -103,7 +103,7 @@ $destinationBase = if ($PSBoundParameters.ContainsKey('InstallRoot')) {
 }
 
 # The state remembers every package version installed in this directory per app:
-# { "<app name>": [{ "archiveName": "...", "folderName": "..." }] }
+# { "<app name>": [{ "archiveName": "...", "folderName": "...", "version": "<release tag>" }] }
 $statePath = Join-Path $destinationBase '.portable-state.json'
 $state = if (Test-Path -LiteralPath $statePath -PathType Leaf) {
     Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json -AsHashtable
@@ -119,12 +119,14 @@ foreach ($app in ($portable | ?{-not $PSBoundParameters.ContainsKey('AppName') -
     $match       = $app.match
     $destination = $app.destination
     $expandHere  = ($null -ne $app.expandHere) -and $app.expandHere
+    $version     = $null
     
     # `switch` runs every matching block in order: First the provider specific
     # ones determine `$uri` and `$outFile`, then the shared one does the install.
     switch ($app.provider) {
     {$_ -in 'github', 'gitlab'} {
         $release = Invoke-RestMethod -Uri $url
+        $version = $release.tag_name
     }
     "gitlab" {
         $asset   = Select-Asset -Assets @($release.assets.links | Where-Object { $_.name -match $match })
@@ -158,12 +160,21 @@ foreach ($app in ($portable | ?{-not $PSBoundParameters.ContainsKey('AppName') -
         # Look up whether this exact package version has been installed before.
         $assetName = $outFile
         $records = @(if ($state.Contains($name)) { $state[$name] })
-        $record = $records | Where-Object { $_.archiveName -eq $assetName }
+        $sameName = @($records | Where-Object { $_.archiveName -eq $assetName })
+        # Records without a version match by name only.
+        $record = $sameName | Where-Object { $_.version -in $null, $version }
+
+        # The first version keeps the plain name. Any other one with the same
+        # archive name gets its version appended.
+        if ($sameName -and $sameName[0] -ne $record) {
+            $outFile = '{0}-{1}{2}' -f [System.IO.Path]::GetFileNameWithoutExtension($assetName),
+                $version, [System.IO.Path]::GetExtension($assetName)
+        }
 
         if (-not (Test-Path -LiteralPath $destinationBase -PathType Container)) {
             New-Item -ItemType Directory -Path $destinationBase -Force | Out-Null
         }
-        $outFile = Join-Path $destinationBase $assetName
+        $outFile = Join-Path $destinationBase $outFile
 
         # The archive is only needed if the recorded folder isn't present anymore.
         $isExtracted = $record -and
@@ -221,14 +232,19 @@ foreach ($app in ($portable | ?{-not $PSBoundParameters.ContainsKey('AppName') -
         # Nothing is returned with `-WhatIf`, so the state remains untouched then.
         if ($junction) {
             Write-Host "Created junction $destinationPath -> $resultDir" -ForegroundColor green
-            # Everything succeeded: remember this version if it's a new one.
+            # Everything succeeded: remember this version if it's a new one and
+            # add the version to records which don't have it yet.
             if (-not $record) {
-                $state[$name] = $records + @{
+                $record = @{
                     archiveName = $assetName
                     folderName  = Split-Path -Leaf $resultDir
                 }
-                $state | ConvertTo-Json -Depth 3 | Set-Content -LiteralPath $statePath
+                $state[$name] = $records + $record
             }
+            if ($version) {
+                $record.version = $version
+            }
+            $state | ConvertTo-Json -Depth 3 | Set-Content -LiteralPath $statePath
         }
     }
     default {
